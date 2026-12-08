@@ -12,5 +12,6 @@ object MarcAppColors {
     val TextoSecundario = Secundario // compatibilidad con LoginScreen anterior
     val Borde = Color(0xFFD6E1DF)
     val Amarillo = Color(0xFFF4A340)
+    val Rojo = Color(0xFFE5484D)        // tardanza / llegada tarde
 }
 

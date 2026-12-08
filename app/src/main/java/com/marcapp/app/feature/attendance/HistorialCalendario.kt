@@ -256,7 +256,7 @@ fun HistorialScreen(vm: AttendanceViewModel, gestion: GestionViewModel, usuario:
     }
 }
 
-/** Celda de un día: limpia y simple — número centrado y un puntito de estado debajo. */
+/** Celda de un día: el día se pinta de VERDE si llegó puntual y de ROJO si llegó tarde. */
 @Composable
 private fun CeldaDia(
     modifier: Modifier,
@@ -266,14 +266,20 @@ private fun CeldaDia(
     seleccionado: Boolean,
     onClick: () -> Unit
 ) {
-    val ambar = Color(0xFFE6A23C)
+    // Color del día según cómo llegó: verde = puntual, rojo = tardanza, sin color = sin marcación.
     val colorEstado = when (resumen.puntual) {
         true -> C.VerdeAccion
-        false -> ambar
-        null -> Color.Transparent
+        false -> C.Rojo
+        null -> null
+    }
+    val tieneEstado = colorEstado != null
+    val fondo = when {
+        tieneEstado -> colorEstado!!
+        seleccionado -> C.VerdeAccion.copy(alpha = 0.15f)
+        else -> Color.Transparent
     }
     val colorNumero = when {
-        seleccionado -> Color.White
+        tieneEstado -> Color.White                       // número blanco sobre verde/rojo
         esFuturo -> C.Secundario.copy(alpha = 0.4f)
         else -> C.Texto
     }
@@ -281,30 +287,23 @@ private fun CeldaDia(
         modifier
             .aspectRatio(1f)
             .clip(CircleShape)
+            .background(fondo)
             .then(
                 when {
-                    seleccionado -> Modifier.background(C.VerdeAccion)
-                    esHoy -> Modifier.border(1.5.dp, C.VerdeAccion, CircleShape)
+                    seleccionado -> Modifier.border(2.dp, C.VerdeOscuro, CircleShape)   // día elegido: aro oscuro
+                    esHoy -> Modifier.border(1.5.dp, C.VerdeAccion, CircleShape)        // hoy: aro verde
                     else -> Modifier
                 }
             )
             .clickable(enabled = !esFuturo, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                "${resumen.fecha.dayOfMonth}",
-                fontSize = 14.sp,
-                fontWeight = if (esHoy || seleccionado) FontWeight.Bold else FontWeight.Normal,
-                color = colorNumero
-            )
-            // Puntito de estado (siempre ocupa el mismo espacio para no descuadrar los números).
-            Box(
-                Modifier.size(5.dp).clip(CircleShape).background(
-                    if (seleccionado && colorEstado != Color.Transparent) Color.White else colorEstado
-                )
-            )
-        }
+        Text(
+            "${resumen.fecha.dayOfMonth}",
+            fontSize = 14.sp,
+            fontWeight = if (esHoy || seleccionado || tieneEstado) FontWeight.Bold else FontWeight.Normal,
+            color = colorNumero
+        )
     }
 }
 
@@ -313,7 +312,7 @@ private fun CeldaDia(
 private fun LeyendaCalendario() {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         PuntoLeyenda(C.VerdeAccion, "Puntual")
-        PuntoLeyenda(Color(0xFFE6A23C), "Tardanza")
+        PuntoLeyenda(C.Rojo, "Tardanza")
     }
 }
 
@@ -385,14 +384,14 @@ private fun DetalleDia(r: ResumenDia, justi: Justificacion? = null) {
             }
             if (r.puntual != null) {
                 Surface(
-                    color = if (r.puntual) Color(0xFFD7F5E9) else Color(0xFFFFF1DE),
+                    color = if (r.puntual) Color(0xFFD7F5E9) else Color(0xFFFDE7E7),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
                         if (r.puntual) "Puntual" else "Tardanza",
                         Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (r.puntual) C.VerdeOscuro else Color(0xFF8A5A17)
+                        color = if (r.puntual) C.VerdeOscuro else C.Rojo
                     )
                 }
             }
