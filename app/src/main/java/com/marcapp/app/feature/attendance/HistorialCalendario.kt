@@ -125,11 +125,17 @@ private fun fmtHoras(d: Double): String =
 @Composable
 fun HistorialScreen(vm: AttendanceViewModel, gestion: GestionViewModel, usuario: Usuario) {
     val esDemo = usuario.esDemo
-    val marcas by vm.marcaciones.collectAsState()
+    // El calendario usa su propio estado por mes (no las marcaciones de "hoy").
+    val marcas by vm.historialMes.collectAsState()
+    val cargando by vm.historialCargando.collectAsState()
+    val errorMes by vm.historialError.collectAsState()
     val solicitudes by gestion.solicitudes.collectAsState()
     val hoy = LocalDate.now()
     var mesVisible by remember { mutableStateOf(YearMonth.from(hoy)) }
     var diaSel by remember { mutableStateOf<LocalDate?>(hoy) }
+
+    // Al abrir el historial y cada vez que cambias de mes, se baja ese mes del backend.
+    LaunchedEffect(mesVisible, usuario.correo) { vm.cargarMes(usuario, mesVisible) }
 
     // Marcaciones de un día: reales si existen; si es DEMO y es un día pasado, datos de ejemplo.
     fun marcasDe(fecha: LocalDate): List<Marcacion> {
@@ -171,6 +177,10 @@ fun HistorialScreen(vm: AttendanceViewModel, gestion: GestionViewModel, usuario:
             mes = mesVisible,
             onCambio = { mesVisible = it; diaSel = if (it == YearMonth.from(hoy)) hoy else null }
         )
+
+        // Carga del mes desde el servidor / aviso si no se pudo traer.
+        if (cargando) LinearProgressIndicator(Modifier.fillMaxWidth())
+        errorMes?.let { Aviso(it) }
 
         // ---- Calendario del mes ----
         Tarjeta {

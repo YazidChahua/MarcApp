@@ -27,6 +27,26 @@ class AttendanceViewModel(private val repository: AsistenciaRepository) : ViewMo
         }
     }
 
+    // --- Historial por mes (calendario). Estado propio, separado de las marcaciones de hoy. ---
+    private val historialMesMutable = MutableStateFlow<List<Marcacion>>(emptyList())
+    val historialMes: StateFlow<List<Marcacion>> = historialMesMutable
+    private val historialCargandoMutable = MutableStateFlow(false)
+    val historialCargando: StateFlow<Boolean> = historialCargandoMutable
+    private val historialErrorMutable = MutableStateFlow<String?>(null)
+    val historialError: StateFlow<String?> = historialErrorMutable
+
+    /** Baja del backend las marcaciones del mes indicado y las publica para el calendario. */
+    fun cargarMes(usuario: Usuario, mes: java.time.YearMonth) {
+        viewModelScope.launch {
+            historialCargandoMutable.value = true
+            historialErrorMutable.value = null
+            val resultado = repository.cargarMes(usuario, mes)
+            historialMesMutable.value = resultado.marcas
+            historialErrorMutable.value = resultado.error
+            historialCargandoMutable.value = false
+        }
+    }
+
     fun marcar(tipo: TipoMarca, usuario: Usuario, latitud: Double? = null, longitud: Double? = null) {
         if (procesoMutable.value) return
         viewModelScope.launch {

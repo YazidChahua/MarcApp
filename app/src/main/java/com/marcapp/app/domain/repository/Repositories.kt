@@ -14,12 +14,17 @@ interface AuthRepository {
     fun cerrar() {}
 }
 
+/** Resultado de cargar un mes del historial: las marcas y, si falló, el motivo. */
+data class MarcacionesMes(val marcas: List<Marcacion> = emptyList(), val error: String? = null)
+
 interface AsistenciaRepository {
     val marcaciones: StateFlow<List<Marcacion>>
     suspend fun cargar(usuario: Usuario): String? = null
     suspend fun marcar(tipo: TipoMarca, usuario: Usuario, latitud: Double? = null, longitud: Double? = null): String
     /** Horario del turno de hoy para programar notificaciones; null si no se pudo obtener. */
     suspend fun horarioHoy(usuario: Usuario): HorarioTurno? = null
+    /** Marcaciones de un mes completo (para el calendario del historial). */
+    suspend fun cargarMes(usuario: Usuario, mes: java.time.YearMonth): MarcacionesMes = MarcacionesMes()
 }
 
 interface GestionRepository {

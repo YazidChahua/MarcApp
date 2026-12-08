@@ -75,6 +75,10 @@ interface BackendApi {
     @GET("api/marcapp/marcaciones")
     suspend fun historial(@Header("Authorization") bearer: String, @Query("dias") dias: Int = 7): List<MarcaResponse>
 
+    /** Historial de un mes completo (mes = "AAAA-MM"), para el calendario del historial. */
+    @GET("api/marcapp/marcaciones")
+    suspend fun historialMes(@Header("Authorization") bearer: String, @Query("mes") mes: String): List<MarcaResponse>
+
     @POST("api/marcapp/marcaciones")
     suspend fun marcar(@Header("Authorization") bearer: String, @Body marca: MarcaRequest): MarcaResponse
 

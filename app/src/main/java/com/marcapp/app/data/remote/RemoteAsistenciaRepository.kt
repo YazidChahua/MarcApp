@@ -3,10 +3,12 @@ package com.marcapp.app.data.remote
 import com.marcapp.app.data.demo.DemoAsistenciaRepository
 import com.marcapp.app.domain.model.*
 import com.marcapp.app.domain.repository.AsistenciaRepository
+import com.marcapp.app.domain.repository.MarcacionesMes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import retrofit2.HttpException
 import java.time.LocalDateTime
+import java.time.YearMonth
 
 /** Nunca convierte un error de red en un falso "registrado". */
 class RemoteAsistenciaRepository(private val api: BackendApi = MarcAppHttp.api) : AsistenciaRepository {
@@ -49,6 +51,22 @@ class RemoteAsistenciaRepository(private val api: BackendApi = MarcAppHttp.api) 
             e.mensajeServidor(errorHttp(e))
         } catch (_: Exception) {
             "No se pudo confirmar la marcación. Comprueba tu conexión e inténtalo de nuevo."
+        }
+    }
+
+    override suspend fun cargarMes(usuario: Usuario, mes: YearMonth): MarcacionesMes {
+        // En demo no se consulta al servidor: se usan las marcas demo de ese mes
+        // (la pantalla completa los días pasados con datos de ejemplo).
+        if (usuario.esDemo) return MarcacionesMes(
+            demo.marcaciones.value.filter { YearMonth.from(it.fechaHora.toLocalDate()) == mes }
+        )
+        val auth = SesionRemota.bearer() ?: return MarcacionesMes(emptyList(), "Sesión no disponible. Ingresa de nuevo.")
+        return try {
+            MarcacionesMes(api.historialMes(auth, mes.toString()).mapNotNull { it.aMarcacion() })
+        } catch (e: HttpException) {
+            MarcacionesMes(emptyList(), errorHttp(e))
+        } catch (_: Exception) {
+            MarcacionesMes(emptyList(), "No se pudo cargar el historial del mes desde Render.")
         }
     }
 
